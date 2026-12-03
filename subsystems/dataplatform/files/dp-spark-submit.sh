@@ -171,14 +171,26 @@ if [ -n "$driver" ]; then
   grep -v -E '^([0-9/]+ [0-9:]+|[0-9-]+T[0-9:,.]+) (INFO|DEBUG) |^\s*$' "$log" || true
 fi
 # A driver whose spark container died (OOMKilled) leaves the pod Running on
-# its log sidecar, and the operator never ends the job: judge the container.
-phase=""
+# its log sidecar, and the operator never ends the job: judge the container,
+# and stop waiting. (Until 2026-12 the loop went on with a phase it could
+# never match: unseen while a failed driver's pod was removed at once, and a
+# wait without end since Stackable 26.11 keeps it a day.)
+phase="" dead_for=0
 until [ "$phase" = Succeeded ] || [ "$phase" = Failed ]; do
   sleep 3
   phase=$(kubectl -n "$ns" get sparkapplication "$name" -o jsonpath='{.status.phase}' 2>/dev/null || true)
   if [ -n "$driver" ]; then
     dead=$(kubectl -n "$ns" get "$driver" -o 'jsonpath={.status.containerStatuses[?(@.name=="spark")].state.terminated.reason}' 2>/dev/null || true)
-    [ -n "$dead" ] && [ "$dead" != Completed ] && phase="Failed (driver $dead; kubectl -n $ns delete sparkapplication $name)"
+    if [ -n "$dead" ] && [ "$dead" != Completed ]; then
+      # half a minute for the operator to end the job itself; one it does
+      # not end by then stays open until it is deleted
+      dead_for=$((dead_for + 1))
+      if [ "$phase" = Failed ] || [ $dead_for -gt 10 ]; then
+        [ "$phase" = Failed ] && open="" || open="; kubectl -n $ns delete sparkapplication $name"
+        phase="Failed (driver $dead$open)"
+        break
+      fi
+    fi
   fi
 done
 grep -q -E 'Traceback \(most recent call last\)|py4j\.protocol\.Py4J[A-Za-z]*Error' "$log" 2>/dev/null && phase="Failed (Python error)"

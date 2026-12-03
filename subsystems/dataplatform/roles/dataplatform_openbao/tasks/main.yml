@@ -377,7 +377,10 @@
 # without keys is still created, so an ExternalSecret can read it. Every value
 # ends with a lower-case letter, a capital and a digit: the directory (Samba
 # AD) refuses a password with fewer than three kinds of characters, and 32
-# random letters and digits have no digit once in 280 times.
+# random letters and digits have no digit once in 280 times. The tail is
+# the same three characters for every value (29 random ones before it), not
+# three lookups of one character: Ansible (core 2.22) blanks every value of a
+# password lookup out of all it prints afterwards, single letters included.
 - name: Add the missing values
   ansible.builtin.uri:
     url: "{{ dataplatform_openbao_addr }}/v1/secret/data/dataplatform/{{ item.item.key }}"
@@ -396,9 +399,7 @@
       {%- for k, v in item.item.value.items() if k not in _current -%}
       {%- set _ = out.update({k: v if v is not none else
                               lookup('ansible.builtin.password', '/dev/null', length=29, chars=['ascii_letters', 'digits'])
-                              ~ lookup('ansible.builtin.password', '/dev/null', length=1, chars=['ascii_lowercase'])
-                              ~ lookup('ansible.builtin.password', '/dev/null', length=1, chars=['ascii_uppercase'])
-                              ~ lookup('ansible.builtin.password', '/dev/null', length=1, chars=['digits'])}) -%}
+                              ~ 'aB3'}) -%}
       {%- endfor -%}
       {{ out }}
   when: item.status == 404 or item.item.value.keys() | difference(_current.keys()) | length > 0

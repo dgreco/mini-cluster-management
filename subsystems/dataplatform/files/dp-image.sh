@@ -6,7 +6,7 @@
 #   spark-lakehouse  dataplatform_spark_image_name and _digest (group_vars/dataplatform.yml),
 #                    then make configure
 #   make dataplatform-samba-image ARGS="4.25.0-2"
-#   make dataplatform-spark-image ARGS="4.1.3-stackable26.11.0-iceberg1.12.0-1"
+#   make dataplatform-spark-image ARGS="4.1.3-stackable26.11.0-iceberg1.11.0-1"
 # The tag is the upstream version(s) and a build number of ours: a change of
 # the image's own files bumps the number, a new upstream version the version
 # (with the Dockerfile's pins).

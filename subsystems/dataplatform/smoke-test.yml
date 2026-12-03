@@ -77,12 +77,14 @@
 
     - name: Password of the temporary users
       ansible.builtin.set_fact:
-        # three kinds of characters: the directory refuses less
+        # Three kinds of characters: the directory refuses less. The tail is
+        # fixed, not three lookups of one character: Ansible (core 2.22) blanks
+        # every value of a password lookup out of all it prints afterwards
+        # ($REDACTED$), and a single letter went out of every line, the keys of
+        # the results included: with an "a" (_ansible_verbose_always) the list
+        # of checks below was not printed at all (2026-12-03).
         smoke_password: >-
-          {{ lookup('ansible.builtin.password', '/dev/null', length=21, chars=['ascii_letters', 'digits'])
-             ~ lookup('ansible.builtin.password', '/dev/null', length=1, chars=['ascii_lowercase'])
-             ~ lookup('ansible.builtin.password', '/dev/null', length=1, chars=['ascii_uppercase'])
-             ~ lookup('ansible.builtin.password', '/dev/null', length=1, chars=['digits']) }}
+          {{ lookup('ansible.builtin.password', '/dev/null', length=21, chars=['ascii_letters', 'digits']) ~ 'aB3' }}
         smoke_users_json: >-
           {%- set out = {} -%}
           {%- for u, g in smoke_users.items() -%}{%- set _ = out.update({u: {'group': g[0] if g else '', 'groups': g}}) -%}{%- endfor -%}
