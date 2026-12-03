@@ -156,7 +156,7 @@ dataplatform_backup_kv_copies: [tools/backup-s3]
 # Service users of the platform, all in the account. Their keys go to OpenBao
 # (these paths under secret/dataplatform/), never to .secrets, except for the
 # users with secrets_file, whose key goes to .secrets/<secrets_file>.{json,env}
-# (the .env headed by the lines of secrets_note; none at present).
+# (the .env headed by the lines of secrets_note): cockpit-browser's.
 #   dataplatform:   the account's root: owns the bucket; only Ansible uses it
 #   trino:          no permission but sts:AssumeRole: the roles trust it to
 #                   act on behalf of an authenticated user
@@ -168,6 +168,10 @@ dataplatform_backup_kv_copies: [tools/backup-s3]
 #   hive:           the Hive Metastore: it sees which directories exist under
 #                   the tables' prefix, and reads and writes the Iceberg
 #                   metadata of the tables (a Spark job's commit), no data file
+#   cockpit-browser: the one permanent key that reads data, for the
+#                   administrators: Stackable Cockpit's file browser takes
+#                   no other kind. It reads the tables' files and writes
+#                   nothing
 # account_root: true makes the user the account's administrator; policy: the
 # IAM user policy of the others (what they may do in the account).
 dataplatform_s3_users:
@@ -253,6 +257,44 @@ dataplatform_s3_users:
         Resource: ["arn:aws:s3:::{{ dataplatform_bucket }}/lakehouse/*/*/*/*/metadata/*",
                    "arn:aws:s3:::{{ dataplatform_bucket }}/lakehouse/*/*/*/metadata/*"]
     openbao: [governance/hive-s3]
+  # Stackable Cockpit's file browser (its Storage pane, gitops/helm-values/
+  # cockpit-values.yaml.in): a person gives it an S3 access key and a secret
+  # key, and it has no place for a session token, so no STS role's keys work
+  # in it. This is the key for it, the user's decision of 2026-12-03 ("On,
+  # read-only admin key"): the one permanent key that reads data, outside
+  # Meta Catalog's grants. It is for the administrators, who read everything
+  # with their role anyway: whoever is handed it reads every table's files.
+  # - It sees the account's buckets and every name in the platform's bucket
+  #   (the browser opens a bucket by listing its top), and reads the objects
+  #   under the tables' prefix alone (lakehouse, access.yaml's
+  #   metacatalog.prefix): not the Spark event logs.
+  # - It writes, deletes and changes nothing: the browser's upload, edit and
+  #   delete answer "access denied" (smoke check G9).
+  # Not in OpenBao: no pod uses it. make dataplatform-ceph writes it to
+  # .secrets/s3-cockpit-browser.{json,env}; taking the entry out of this list
+  # and naming it in dataplatform_s3_users_removed deletes the user and both
+  # files, and with them the key.
+  - uid: cockpit-browser
+    display_name: cockpit-browser
+    max_buckets: -1
+    policy:
+      - Sid: SeeTheBuckets
+        Effect: Allow
+        Action: ["s3:ListAllMyBuckets"]
+        Resource: ["*"]
+      - Sid: SeeTheNames
+        Effect: Allow
+        Action: ["s3:ListBucket", "s3:GetBucketLocation"]
+        Resource: ["arn:aws:s3:::{{ dataplatform_bucket }}"]
+      - Sid: ReadTheTablesFiles
+        Effect: Allow
+        Action: ["s3:GetObject"]
+        Resource: ["arn:aws:s3:::{{ dataplatform_bucket }}/lakehouse/*"]
+    secrets_file: s3-cockpit-browser
+    secrets_note:
+      - "the read-only key for Stackable Cockpit's file browser (Storage pane):"
+      - "it lists the bucket {{ dataplatform_bucket }} and reads the tables' files, outside"
+      - "Meta Catalog's grants. For administrators only: do not hand it on."
 # Service users that are gone: make dataplatform-ceph deletes them from RGW
 # (their objects stay the bucket's) and their key files from .secrets/.
 #   dataplatform-rw: the permanent read-write key for desktop tools, removed
@@ -351,7 +393,10 @@ dataplatform_openbao_generated:
   tools/airflow-db: {username: airflow, password: null}        # owner of Airflow's database
   tools/airflow-admin: {username: airflow-bootstrap, password: null}   # the user Stackable makes in Airflow's own table (no login: Keycloak only)
   tools/cockpit-db: {username: cockpit, password: null}        # owner of Stackable Cockpit's database
-  tools/cockpit: {session-secret: null, trino-password: null}  # its cookie key; the password of its account in Trino (who holds it is every person there)
+  # its cookie key; the password of its account in Trino (who holds it is
+  # every person there); what its file browser's encryption key is made of
+  # (hashed to hex by its ExternalSecret; it must never change)
+  tools/cockpit: {session-secret: null, trino-password: null, storage-key: null}
 # Copies kept equal to their source on every run: <path>: {<key>: <source path>#<key>}
 dataplatform_openbao_copies:
   argocd/argocd-oidc: {client-secret: "governance/keycloak-clients#argocd"}

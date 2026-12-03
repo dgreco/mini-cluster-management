@@ -214,7 +214,8 @@
   become: false
 
 # ---------------------------------------------------------------- keys kept on the control node ----
-# Users with secrets_file (none at present).
+# Users with secrets_file (cockpit-browser: the key people paste into
+# Stackable Cockpit's file browser).
 - name: Keys kept on the control node
   ansible.builtin.copy:
     dest: "{{ secrets_dir }}/{{ item.secrets_file }}.json"

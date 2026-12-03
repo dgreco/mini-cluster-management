@@ -43,14 +43,19 @@
       changed_when: sync_restarted.stdout | length > 0
 
     # One task that loops on the host, printing nothing until it is done.
+    # An Application counts only once Argo CD has done the refresh asked for
+    # above (it then takes the annotation off): until then its status is the
+    # last commit's, and on 2026-12-03 this task found everything Synced and
+    # Healthy a moment before Argo CD saw the commit just pushed.
     - name: Wait until every Application is Synced and Healthy (-e sync_timeout=<s>)
       ansible.builtin.shell: |
         set -o pipefail
         end=$((SECONDS + {{ sync_timeout }}))
+        state='{.status.sync.status} {.status.health.status} {.metadata.annotations.argocd\.argoproj\.io/refresh}'
         while :; do
           pending=$(/usr/local/bin/k3s kubectl -n argocd get applications \
-            -o 'jsonpath={range .items[*]}{.metadata.name} {.status.sync.status} {.status.health.status}{"\n"}{end}' \
-            | awk '$2 != "Synced" || $3 != "Healthy"')
+            -o "jsonpath={range .items[*]}{.metadata.name} ${state}{\"\\n\"}{end}" \
+            | awk '$2 != "Synced" || $3 != "Healthy" || NF > 3 {print $1, $2, $3, (NF > 3 ? "(refresh not done)" : "")}')
           [ -z "$pending" ] && [ -n "$(/usr/local/bin/k3s kubectl -n argocd get applications -o name)" ] && exit 0
           if [ $SECONDS -ge $end ]; then
             echo "Not Synced/Healthy after {{ sync_timeout }} s:"

@@ -72,6 +72,13 @@ F  the directory is the only source of people, and only its administrators
    interface (DIRECTORY_UI_URL, LDAP Account Manager) is reached through a
    Keycloak login by the administrator alone, who then logs in to it with
    the same directory account.
+G  Stackable Cockpit (where it is installed): its account in Trino
+   (COCKPIT_TRINO_PASSWORD) runs a statement as a person, with that person's
+   rights, and for nobody who is not a person; its page answers behind the
+   Gateway (COCKPIT_URL) and keeps its metrics in. The key of its file
+   browser (COCKPIT_S3_KEY_FILE, the one permanent key that reads data)
+   lists the bucket and reads a table's file, and may not write, delete,
+   copy, upload, read outside the tables' prefix or make a bucket.
 Z  the tables of the domain smoke go out of Meta Catalog: the administrator
    rejects them (their keys leave the record of grants), the engineer
    unprovisions them (the metastore's tables and the files go) and deletes
@@ -126,6 +133,7 @@ SCHEMA_B, SCHEMA_G = f"lakehouse.{DOMAIN}_bronze", f"lakehouse.{DOMAIN}_gold"
 ENG_T, SPARK_T, FILES_T, ANA_T = f"{SCHEMA_B}.eng_t_v1", f"{SCHEMA_B}.spark_t_v1", f"{SCHEMA_B}.files_t_v1", f"{SCHEMA_G}.ana_t_v1"
 EXPECTED = ["eng_t", "spark_t", "files_t", "drop_zone", "ana_t"]
 ENG_DIR, ANA_DIR = f"{BRONZE}/drop_zone_v1", f"{GOLD}/ana_t_v1"     # a folder of each group, for the S3 checks
+EVENTS = os.environ.get("SPARK_EVENTS_PREFIX", "system/spark-events/")   # an object outside the tables' prefix
 USERS = json.loads(os.environ["SMOKE_USERS"])          # {user: {"group": first group, "groups": [...]}}
 PASSWORD = os.environ["SMOKE_PASSWORD"]
 results = []
@@ -1138,6 +1146,42 @@ spark.stop()
             check("G8 its metrics, which have no login, do not leave the cluster", e.code == 302, str(e.code))
         except (urllib.error.URLError, OSError) as e:
             check("G8 its metrics, which have no login, do not leave the cluster", False, str(e)[:200])
+
+    # the key of Cockpit's file browser (where make dataplatform-ceph made
+    # one): the one permanent key that reads data. It reads the tables'
+    # files and must never write, delete or read anything else
+    key_file = os.environ.get("COCKPIT_S3_KEY_FILE", "")
+    if key_file and os.path.exists(key_file):
+        with open(key_file) as f:
+            key = json.load(f)
+        s3b = boto3.client("s3", endpoint_url=S3, region_name=REGION, aws_access_key_id=key["access_key"],
+                           aws_secret_access_key=key["secret_key"])
+        folder = f"{BRONZE}/{ENG_T.rsplit('.', 1)[1]}"
+        found, read, err = [], b"", ""
+        try:
+            top = s3b.list_objects_v2(Bucket=BUCKET, Delimiter="/")
+            found = [o["Key"] for o in s3b.list_objects_v2(Bucket=BUCKET, Prefix=f"{folder}/").get("Contents", [])
+                     if not o["Key"].endswith("/")]
+            if found:
+                read = s3b.get_object(Bucket=BUCKET, Key=found[0], Range="bytes=0-3")["Body"].read()
+            err = "" if top.get("CommonPrefixes") else "the bucket's top lists no folder"
+        except botocore.exceptions.ClientError as e:
+            err = e.response["Error"]["Code"]
+        check(f"G9 the key of Cockpit's file browser lists s3://{BUCKET} and reads a file of {ENG_T}",
+              not err and bool(found) and len(read) > 0, err or f"{len(found)} files, {len(read)} bytes read")
+        refused = []
+        for what, fn in (
+                ("write", lambda: s3b.put_object(Bucket=BUCKET, Key=f"{folder}/smoke-browser.txt", Body=b"x")),
+                ("delete", lambda: s3b.delete_object(Bucket=BUCKET, Key=f"{folder}/smoke-browser.txt")),
+                ("copy", lambda: s3b.copy_object(Bucket=BUCKET, Key=f"{folder}/smoke-browser.txt",
+                                                 CopySource={"Bucket": BUCKET, "Key": found[0] if found else "x"})),
+                ("start an upload", lambda: s3b.create_multipart_upload(Bucket=BUCKET, Key=f"{folder}/smoke-browser.bin")),
+                ("read outside the tables", lambda: s3b.get_object(Bucket=BUCKET, Key=EVENTS)),
+                ("make a bucket", lambda: s3b.create_bucket(Bucket="smoke-browser-bucket"))):
+            ok, code = s3_ok(fn)
+            refused.append(f"{what}: {'ALLOWED' if ok else code}")
+        check("G10 it may not write, delete, copy, upload, read outside the tables or make a bucket",
+              all(r.endswith(": AccessDenied") for r in refused), "; ".join(refused))
 
 
 if __name__ == "__main__":

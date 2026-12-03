@@ -1,7 +1,8 @@
 # Stackable Cockpit (chart cockpit, apps/tools-cockpit.yaml): Stackable's web
 # UI for the platform, experimental in 26.11 (its features, settings and
 # chart may change between releases). Here: a SQL editor on Trino for every
-# user of the realm, and a dashboard of links to the platform's own UIs.
+# user of the realm, a file browser on S3 for whoever holds a key it takes,
+# and a dashboard of links to the platform's own UIs.
 #
 # - Login: Keycloak (client cockpit, confidential, PKCE). Everybody of the
 #   realm gets in; what they see in Trino is what Trino gives them.
@@ -13,9 +14,19 @@
 #   the person's grants and STS role then decide as in Trino's own UI.
 #   Straight to the coordinator, inside the cluster: its certificate is the
 #   secret operator's (SecretClass tls), whose CA Cockpit trusts.
-# - The storage browser stays off (the chart's default): it asks each user
-#   for permanent S3 keys, and nobody has one here (every access to data goes
-#   through an STS role; the S3 browser of the platform is tools/s3browser).
+# - The file browser (Storage) is on, the user's decision of 2026-12-03. It
+#   asks each person for an S3 access key and a secret key and has no place
+#   for a session token, so the keys of an STS role, the only ones people
+#   get here, do not work in it: only the administrators' read-only key
+#   does (RGW user cockpit-browser, dataplatform_s3_users; make
+#   dataplatform-ceph writes it to .secrets/). Everybody sees the pane;
+#   without that key it opens nothing of the platform.
+#   - A person's connections are kept in Cockpit's database, their keys
+#     encrypted with storage.encryptionKey.
+#   - Copy, move and rename stay off (features.storage.transfer, the
+#     chart's default), and the key writes nothing anyway.
+#   - Cockpit's pod makes the S3 requests, to whatever host a person names:
+#     it reaches what any pod of tools reaches, a notebook too.
 # - One replica: Cockpit keeps running queries in memory.
 origin: https://cockpit.data.example.org
 proxy:
@@ -53,6 +64,15 @@ trino:
     password:
       secretKeyRef: {name: cockpit, key: trino-auth-password}
 
+# The file browser: on, with the key that encrypts the S3 keys people save
+# (64 hex characters, the Secret cockpit-storage; it must never change)
+features:
+  storage:
+    enabled: true
+storage:
+  encryptionKey:
+    secretKeyRef: {name: cockpit-storage, key: encryption-key}
+
 # Trusted for every outgoing connection: the secret operator's CA (Trino)
 # and CloudNativePG's CA of cockpit-db (its public half only is mounted).
 tls:
@@ -72,7 +92,8 @@ extraVolumeMounts:
 # who may enter).
 bookmarks:
   global:
-    - {productId: trino, name: Trino, url: "https://trino.data.example.org", pinned: true}
+    # Trino's own UI (the queries and the cluster); the SQL editor is Cockpit's Trino pane
+    - {productId: trino, name: Trino web UI, url: "https://trino.data.example.org", pinned: true}
     - {productId: airflow, name: Airflow, url: "https://airflow.data.example.org", pinned: true}
     - {productId: custom, name: JupyterHub, url: "https://jupyter.data.example.org", pinned: true}
     - {productId: custom, name: Meta Catalog, url: "https://metacatalog.data.example.org/ui"}

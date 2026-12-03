@@ -218,6 +218,8 @@
             COCKPIT_URL: https://cockpit.{{ dataplatform_domain }}
             COCKPIT_TRINO_PASSWORD: "{{ (smoke_cockpit.stdout | b64decode) if smoke_cockpit.rc == 0 and smoke_cockpit.stdout | length > 0 else '' }}"
             SMOKE_PROVISIONER: "{{ dataplatform_metacatalog_provisioner }}"
+            COCKPIT_S3_KEY_FILE: "{{ secrets_dir }}/s3-cockpit-browser.json"
+            SPARK_EVENTS_PREFIX: "{{ dataplatform_spark_events_prefix }}"
             METACATALOG_URL: https://metacatalog.{{ dataplatform_domain }}
             DP_TABLES: "{{ playbook_dir }}/files/dp-tables.sh"
             SMOKE_TABLES_FILE: "{{ playbook_dir }}/metacatalog/tables/smoke.yaml"
