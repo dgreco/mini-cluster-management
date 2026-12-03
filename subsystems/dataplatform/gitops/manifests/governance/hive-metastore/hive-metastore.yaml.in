@@ -10,14 +10,17 @@
 #           through the gate in front of it (manifests/governance/catalog-gate):
 #           no pod of compute reaches it directly
 #
-# - Hive 4.2.0, the operator's long-term version. Spark cannot use its Thrift
+# - Hive 4.2.1, the operator's long-term version (4.2.0 until Stackable
+#   26.11: the same database schema, 4.2.0). Spark could not use its Thrift
 #   API for Iceberg tables: Iceberg's Hive catalog goes through Spark's own
 #   Hive 2.3 client, whose get_table call Hive 4 no longer answers ("Invalid
 #   method name: 'get_table'", https://github.com/apache/iceberg/issues/12878;
-#   measured with this platform's Spark 4.1.2 and Iceberg 1.11.0). Through the
-#   REST catalog it reads and commits (measured). Trino has a client of its
-#   own and uses Thrift. A later Hive version is a one-way upgrade of the
-#   database: take a backup first.
+#   measured on 4.2.0 with Spark 4.1.2 and Iceberg 1.11.0; Stackable's notes
+#   say its images answer it again since 26.11, not tried here). Through the
+#   REST catalog it reads and commits (measured), and that is where the gate
+#   stands. Trino has a client of its own and uses Thrift. A Hive version
+#   with a new schema is a one-way upgrade of the database: take a backup
+#   first.
 # - Neither door has a login (the REST catalog's is switched off:
 #   metastore.catalog.servlet.auth; it could take Keycloak tokens, but a job
 #   would have to carry one as a Spark setting, which every submitter reads in
@@ -45,7 +48,7 @@ metadata:
   name: hive
 spec:
   image:
-    productVersion: 4.2.0
+    productVersion: 4.2.1
     pullPolicy: IfNotPresent       # written out: see manifests/compute/trino/trino.yaml
   clusterConfig:
     metadataDatabase:

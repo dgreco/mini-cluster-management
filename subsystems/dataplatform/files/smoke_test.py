@@ -670,7 +670,7 @@ def ceph_refused(out) -> bool:
 def denied_or_unread(out) -> bool:
     """Trino refused the statement, or could not load the Iceberg table at
     all: its metadata is read with the user's role before Trino's rules are
-    asked, Ceph refuses a role with no grant there, and Trino 481's lakehouse
+    asked, Ceph refuses a role with no grant there, and Trino's lakehouse
     connector then fails on its own stand-in for an unreadable table"""
     return denied(out) or "Unsupported table handle: io.trino.plugin.iceberg.CorruptedIcebergTableHandle" in str(out)
 

@@ -23,7 +23,7 @@
 #   between users and would let one user's cached manifests serve another
 #   user without RGW deciding. The metastore cache stays off for the same
 #   reason (hive.metastore-cache-ttl, its default).
-apiVersion: trino.stackable.tech/v1alpha1
+apiVersion: trino.stackable.tech/v1alpha2
 kind: TrinoCatalog
 metadata:
   name: lakehouse

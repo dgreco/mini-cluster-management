@@ -389,7 +389,7 @@ dataplatform-iam-check: ## Validate gitops/iam/access.yaml (no cluster access)
 # The rules and their tests (gitops/manifests/governance/opa), with opa when
 # it is installed, else with the image the platform runs (Docker).
 OPA_POLICY := subsystems/dataplatform/gitops/manifests/governance/opa
-OPA_IMAGE := oci.stackable.tech/sdp/opa:1.16.2-stackable26.11.0
+OPA_IMAGE := oci.stackable.tech/sdp/opa:1.20.2-stackable26.11.0
 .PHONY: dataplatform-policy-test
 dataplatform-policy-test: ## Unit tests of Trino's access rules for the Open Policy Agent (no cluster access)
 	@if command -v opa >/dev/null 2>&1; then \

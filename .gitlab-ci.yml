@@ -73,7 +73,7 @@ opa:
   stage: check
   image: alpine:3.22
   variables:
-    OPA_VERSION: "1.16.2"
+    OPA_VERSION: "1.20.2"
   script:
     - case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; *) echo "unsupported $(uname -m)"; exit 1 ;; esac
     - f="opa_linux_${arch}_static"

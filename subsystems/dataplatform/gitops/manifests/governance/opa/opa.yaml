@@ -23,7 +23,7 @@ metadata:
   name: opa
 spec:
   image:
-    productVersion: 1.16.2
+    productVersion: 1.20.2
     pullPolicy: IfNotPresent       # written out: see manifests/compute/trino/trino.yaml
   clusterConfig:
     # product logs: a Vector agent in the pod -> the aggregator -> VictoriaLogs

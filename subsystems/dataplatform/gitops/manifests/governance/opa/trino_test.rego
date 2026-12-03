@@ -1,5 +1,5 @@
 # Unit tests of trino.rego (make dataplatform-policy-test). The requests are
-# shaped as Trino 481 sends them; the grants as iam-sync writes them. Not
+# shaped as Trino 483 sends them; the grants as iam-sync writes them. Not
 # part of the ConfigMap the Agent loads (kustomization.yaml names trino.rego
 # alone).
 package trino_test
@@ -29,7 +29,7 @@ who := {
 }
 
 request(identity, operation, resource) := {
-	"context": {"identity": who[identity], "softwareStack": {"trinoVersion": "481"}},
+	"context": {"identity": who[identity], "softwareStack": {"trinoVersion": "483"}},
 	"action": {"operation": operation, "resource": resource},
 }
 
@@ -148,7 +148,7 @@ test_nobody_impersonates_or_changes_the_system if {
 
 test_a_worker_may_be_told_to_finish_its_queries if {
 	trino.allow with input as {
-		"context": {"identity": {"user": "graceful-shutdown-user", "groups": []}, "softwareStack": {"trinoVersion": "481"}},
+		"context": {"identity": {"user": "graceful-shutdown-user", "groups": []}, "softwareStack": {"trinoVersion": "483"}},
 		"action": {"operation": "WriteSystemInformation"},
 	}
 		with data.dataplatform as grants
@@ -171,7 +171,7 @@ test_an_empty_provisioner_is_nobody if {
 # ---------------------------------------------------------------- lists ----
 test_a_list_keeps_what_the_user_may_see if {
 	seen := trino.batch with input as {
-		"context": {"identity": who.analyst, "softwareStack": {"trinoVersion": "481"}},
+		"context": {"identity": who.analyst, "softwareStack": {"trinoVersion": "483"}},
 		"action": {"operation": "FilterTables", "filterResources": [
 			table("retail_orders_bronze", "orders_raw"),
 			table("retail_analytics_gold", "daily_revenue"),
@@ -185,13 +185,13 @@ test_a_list_keeps_what_the_user_may_see if {
 test_columns_follow_their_table if {
 	columns := {"table": {"catalogName": "lakehouse", "schemaName": "retail_analytics_gold", "tableName": "daily_revenue", "columns": ["day", "revenue", "orders"]}}
 	seen := trino.batch with input as {
-		"context": {"identity": who.analyst, "softwareStack": {"trinoVersion": "481"}},
+		"context": {"identity": who.analyst, "softwareStack": {"trinoVersion": "483"}},
 		"action": {"operation": "FilterColumns", "filterResources": [columns]},
 	}
 		with data.dataplatform as grants
 	seen == {0, 1, 2}
 	hidden := trino.batch with input as {
-		"context": {"identity": who.nobody, "softwareStack": {"trinoVersion": "481"}},
+		"context": {"identity": who.nobody, "softwareStack": {"trinoVersion": "483"}},
 		"action": {"operation": "FilterColumns", "filterResources": [columns]},
 	}
 		with data.dataplatform as grants

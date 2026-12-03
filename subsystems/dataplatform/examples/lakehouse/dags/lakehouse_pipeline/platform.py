@@ -289,8 +289,10 @@ def kubernetes_api(token: str):
     from kubernetes import client
     c = client.Configuration()
     c.host = env("KUBERNETES_URL", "https://kubernetes.default.svc")
-    c.api_key = {"authorization": token}
-    c.api_key_prefix = {"authorization": "Bearer"}
+    # the prefix in the value: the client of Airflow 3.3's image (kubernetes
+    # 36) no longer finds an api_key_prefix under this name and sent the
+    # bare token (measured; 32, Airflow 3.0's, takes both)
+    c.api_key = {"authorization": "Bearer " + token}
     c.ssl_ca_cert = env("KUBERNETES_CA_FILE", "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
     return client.ApiClient(c)
 

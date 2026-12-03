@@ -15,7 +15,7 @@
 #
 # Stackable's CRD has no field for the mapping: it goes into the generated
 # webserver_config.py (FAB reads the groups from Keycloak's userinfo, as
-# role_keys; read in the image's providers-fab 2.4.1). Airflow's roles decide
+# role_keys; read in the image's providers-fab 2.4.1 and 3.9.0). Airflow's roles decide
 # who runs what; what the runs may touch is the pipeline's grants in Meta
 # Catalog, never the person's who pressed the button.
 #
@@ -40,7 +40,7 @@ metadata:
   name: airflow
 spec:
   image:
-    productVersion: 3.0.6          # Stackable's long-term version of Airflow 3 (26.7)
+    productVersion: 3.3.2          # Stackable's newest Airflow (26.11; 3.0.6 is its long-term version)
     # Stackable's default is Always: every task pod (one per task) would ask
     # the registry first, and a node's lookup of oci.stackable.tech now and
     # then fails ("lookup ...: Try again", 2026-11-22), failing the task. The

@@ -1,4 +1,4 @@
-# Trino 481 (Stackable): one coordinator, four workers.
+# Trino 483 (Stackable): one coordinator, four workers.
 # - TLS inside the cluster from the secret-operator's tls class (Trino only
 #   authenticates over HTTPS); the Gateway re-encrypts (trino-httproute.yaml).
 # - Login with Keycloak (trino-authentication.yaml); groups from the file
@@ -21,7 +21,7 @@ metadata:
   namespace: compute
 spec:
   image:
-    productVersion: "481"
+    productVersion: "483"
     # Stackable's default since 26.11, written out: a cluster made under an
     # earlier release keeps the Always it was given then, and every pod start
     # would ask the registry first

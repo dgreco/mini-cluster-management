@@ -239,6 +239,11 @@
             DIRECTORY_UI_URL: "{{ dataplatform_directory_ui_url }}"
             SMOKE_LOCAL_USERS: >-
               {{ smoke_realm_users.json | rejectattr('federationLink', 'defined') | map(attribute='username') | list | to_json }}
+            # kubectl in dp-spark-submit.sh: this cluster, whatever the control
+            # node's current context is. With another project's cluster current
+            # (kind, 2026-12-03) every Spark check failed on
+            # 'namespaces "compute" not found'.
+            KUBECONFIG: "{{ k3s_kubeconfig | realpath }}"
             K8S_SERVER: "{{ (lookup('ansible.builtin.file', k3s_kubeconfig) | from_yaml).clusters[0].cluster.server }}"
             K8S_CA: "{{ (lookup('ansible.builtin.file', k3s_kubeconfig) | from_yaml).clusters[0].cluster['certificate-authority-data'] }}"
           delegate_to: localhost
