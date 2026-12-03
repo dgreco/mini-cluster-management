@@ -22,6 +22,10 @@ metadata:
 spec:
   image:
     productVersion: "481"
+    # Stackable's default since 26.11, written out: a cluster made under an
+    # earlier release keeps the Always it was given then, and every pod start
+    # would ask the registry first
+    pullPolicy: IfNotPresent
   clusterConfig:
     catalogLabelSelector:
       matchLabels:

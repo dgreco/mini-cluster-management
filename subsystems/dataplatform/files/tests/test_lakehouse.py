@@ -301,19 +301,25 @@ class TheDagsHelpers(unittest.TestCase):
             catalog.render("{sales.gold.nothing}", t)
 
     def test_job_names(self):
-        # Stackable starts no SparkApplication whose name has more than 40
-        # characters (measured: the pipeline's first Spark run, 49)
-        self.assertEqual(platform.JOB_NAME_MAX, 40)
+        # Stackable starts no SparkApplication whose name has more than 63
+        # characters or does not begin with a letter (26.11; 26.7 took 40:
+        # measured then, the pipeline's first Spark run, 49)
+        self.assertEqual(platform.JOB_NAME_MAX, 63)
         self.assertEqual(platform.job_name("alice", "b2s-sal", "0abc12"), "alice-b2s-sal-0abc12")
         user = "service-account-lakehouse-pipeline"
-        self.assertEqual(platform.job_name(user, "b2s-sal", "0abc12"), f"{user}-abc12")
+        self.assertEqual(platform.job_name(user, "b2s-sal", "0abc12"), f"{user}-b2s-sal-0abc12")
         for _ in range(200):
             name = platform.job_name(user, "s2g-log", platform.run_key())
-            self.assertLessEqual(len(name), 40)
+            self.assertLessEqual(len(name), 63)
             self.assertRegex(name, platform.NAME)
             self.assertTrue(name.startswith(user + "-"))
+        # a user whose name leaves no room for the step: the key's tail alone
+        long_user = "u" * 52
+        self.assertEqual(platform.job_name(long_user, "b2s-sal", "0abc12"), f"{long_user}-0abc12")
         with self.assertRaises(ValueError):
-            platform.job_name("u" * 36, "b2s-sal", "0abc12")
+            platform.job_name("u" * 59, "b2s-sal", "0abc12")
+        with self.assertRaises(ValueError):                 # a digit first: the operator refuses it
+            platform.job_name("1user", "b2s-sal", "0abc12")
         self.assertEqual(len({platform.run_key() for _ in range(100)}), 100)
 
     def test_log_follower(self):

@@ -9,7 +9,8 @@ metadata:
   namespace: compute
 spec:
   image:
-    productVersion: "4.1.2"
+    productVersion: "4.1.3"
+    pullPolicy: IfNotPresent       # written out: see manifests/compute/trino/trino.yaml
   logFileDirectory:
     s3:
       prefix: system/spark-events/

@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: oci://oci.stackable.tech/sdp-charts/opa-operator
     chart: opa-operator
-    targetRevision: 26.7.0
+    targetRevision: 26.11.0
   destination:
     server: https://kubernetes.default.svc
     namespace: operators

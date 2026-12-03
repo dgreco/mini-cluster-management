@@ -114,10 +114,10 @@ dataplatform_directory_backup_keep: 14
 # pipeline's DAGs (Airflow's SPARK_IMAGE), and the templates of compute say
 # the same. Pulled IfNotPresent: a job asks no registry once a board has it.
 # The pin the build prints is <name>@<digest>, written here in two halves.
-dataplatform_spark_image_name: ghcr.io/dgreco/spark-lakehouse:4.1.2-stackable26.7.0-iceberg1.11.0-1
-dataplatform_spark_image_digest: sha256:b80d8b2a751f5a9c04969fe611f7f49d8557f25ce31226f21c1a5bd6ad297290
+dataplatform_spark_image_name: ghcr.io/dgreco/spark-lakehouse:4.1.3-stackable26.11.0-iceberg1.12.0-1
+dataplatform_spark_image_digest: sha256:87ef8fd1e73dbc9c213afbeaf785e21402df4740cd82fe048387ae051d4ef18c
 dataplatform_spark_image: "{{ dataplatform_spark_image_name }}@{{ dataplatform_spark_image_digest }}"
-dataplatform_spark_version: "4.1.2"     # the image's Spark (sparkImage.productVersion), also the history server's
+dataplatform_spark_version: "4.1.3"     # the image's Spark (sparkImage.productVersion), also the history server's
 
 # ---------------------------------------------------------------- storage ----
 dataplatform_storage_class: "{{ site_rbd_storage_class }}"

@@ -8,4 +8,4 @@ metadata:
   name: vector-aggregator-discovery
   namespace: compute
 data:
-  ADDRESS: vector-aggregator.observability.svc.cluster.local:6000
+  ADDRESS: http://vector-aggregator.observability.svc.cluster.local:6000

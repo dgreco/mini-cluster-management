@@ -973,7 +973,7 @@ spark.stop()
             meta = {"namespace": "compute", "labels": {f"{LABEL_DOMAIN}/user": eng}}
             app = {"apiVersion": "spark.stackable.tech/v1alpha1", "kind": "SparkApplication",
                    "metadata": dict(meta, name="someone-else-job"),
-                   "spec": {"mode": "cluster", "sparkImage": {"productVersion": "4.1.2"}, "mainApplicationFile": "local:///x.py"}}
+                   "spec": {"mode": "cluster", "sparkImage": {"productVersion": "4.1.3"}, "mainApplicationFile": "local:///x.py"}}
             r = refused(app)
             check(f"D5 {eng} may not name a job after someone else", r == "", r)
             r = refused({"apiVersion": "v1", "kind": "Secret", "type": "kubernetes.io/service-account-token",

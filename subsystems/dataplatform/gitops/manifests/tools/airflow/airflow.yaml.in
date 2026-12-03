@@ -119,8 +119,11 @@ spec:
       AIRFLOW__API__BASE_URL: https://airflow.<%= dataplatform_domain %>/
       # A task pod on a node that has not pulled the image yet waits minutes
       # for it (some GB; measured about four on these boards), and Airflow
-      # fails a task whose pod is pending longer than this (default 300 s)
-      AIRFLOW__KUBERNETES_EXECUTOR__WORKER_PODS_PENDING_TIMEOUT: "1200"
+      # fails a task that stays queued longer than this (default 600 s).
+      # [kubernetes_executor] worker_pods_pending_timeout, set here until
+      # 2026-12, is read by nothing in Airflow 3 (airflow config lint: it
+      # moved here; measured, the queued timeout stayed 600).
+      AIRFLOW__SCHEDULER__TASK_QUEUED_TIMEOUT: "1200"
     config:
       resources:
         cpu: {min: 250m, max: "2"}

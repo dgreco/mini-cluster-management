@@ -308,7 +308,7 @@ dataplatform-samba-image: ## Build and push the Samba AD image (images/samba-ad)
 .PHONY: dataplatform-spark-image
 dataplatform-spark-image: ## Build and push the Spark jobs' image (images/spark-lakehouse: Stackable's Spark with Iceberg) for arm64 and amd64; prints the digest to pin
 	@subsystems/dataplatform/files/dp-image.sh spark-lakehouse $(ARGS)
-##> make dataplatform-spark-image ARGS="4.1.2-stackable26.7.0-iceberg1.11.0-1"
+##> make dataplatform-spark-image ARGS="4.1.3-stackable26.11.0-iceberg1.12.0-1"
 
 .PHONY: dataplatform-remove
 dataplatform-remove: ## REMOVE the data platform and its data (databases, OpenBao, Keycloak, the directory, metrics, logs)
@@ -389,7 +389,7 @@ dataplatform-iam-check: ## Validate gitops/iam/access.yaml (no cluster access)
 # The rules and their tests (gitops/manifests/governance/opa), with opa when
 # it is installed, else with the image the platform runs (Docker).
 OPA_POLICY := subsystems/dataplatform/gitops/manifests/governance/opa
-OPA_IMAGE := oci.stackable.tech/sdp/opa:1.16.2-stackable26.7.0
+OPA_IMAGE := oci.stackable.tech/sdp/opa:1.16.2-stackable26.11.0
 .PHONY: dataplatform-policy-test
 dataplatform-policy-test: ## Unit tests of Trino's access rules for the Open Policy Agent (no cluster access)
 	@if command -v opa >/dev/null 2>&1; then \

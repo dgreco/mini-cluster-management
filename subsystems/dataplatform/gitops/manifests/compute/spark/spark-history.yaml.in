@@ -10,6 +10,7 @@ metadata:
 spec:
   image:
     productVersion: "<%= dataplatform_spark_version %>"
+    pullPolicy: IfNotPresent       # written out: see manifests/compute/trino/trino.yaml
   logFileDirectory:
     s3:
       prefix: system/spark-events/

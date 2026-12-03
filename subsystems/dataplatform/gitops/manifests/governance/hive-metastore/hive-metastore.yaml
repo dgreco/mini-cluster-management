@@ -46,6 +46,7 @@ metadata:
 spec:
   image:
     productVersion: 4.2.0
+    pullPolicy: IfNotPresent       # written out: see manifests/compute/trino/trino.yaml
   clusterConfig:
     metadataDatabase:
       postgresql:

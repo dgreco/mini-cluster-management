@@ -73,9 +73,10 @@ echo "== 2. the pipeline's Spark jobs in $SPARK_NAMESPACE"
 kubectl -n "$SPARK_NAMESPACE" delete sparkapplications -l "$job_label" --wait=false
 kubectl -n "$SPARK_NAMESPACE" get secrets -o name | { grep "^secret/spark-token-$LAKEHOUSE_PIPELINE_USER-" || true; } \
   | xargs -r kubectl -n "$SPARK_NAMESPACE" delete
-# A driver outlives its SparkApplication for a while (it is no owner of it):
-# delete what is left, then wait until nothing of the pipeline runs, so that
-# no job writes into a table while it is removed.
+# A job's pods go with its SparkApplication, but not at once (and the
+# executors are the driver's, not the job's): delete what is left, then wait
+# until nothing of the pipeline runs, so that no job writes into a table
+# while it is removed.
 deadline=$((SECONDS + 300))
 while [ -n "$(pipeline_pods)" ] || [ -n "$(kubectl -n "$AIRFLOW_NAMESPACE" get pods -l "$selector" -o name)" ]; do
   pipeline_pods | xargs -r kubectl -n "$SPARK_NAMESPACE" delete --wait=false >/dev/null 2>&1 || true

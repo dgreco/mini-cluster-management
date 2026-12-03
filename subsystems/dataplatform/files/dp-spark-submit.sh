@@ -69,9 +69,11 @@ ns=${SPARK_NAMESPACE:-compute}
 # policies of compute (manifests/compute/spark/spark-fence.yaml) refuse
 # anything else, and let a job's pods mount only their own token.
 case $name in "$user"-*) ;; *) name="$user-$name" ;; esac
-# Stackable starts no SparkApplication whose name is longer than 40
-# characters (it only says so in the job's events), so refuse one here.
-[ ${#name} -le 40 ] || { echo "job name $name: ${#name} characters, Stackable takes at most 40: choose a shorter one with -n" >&2; exit 2; }
+# Stackable starts no SparkApplication whose name is longer than 63
+# characters or is not a DNS label that begins with a letter (it only says
+# so in the job's events), so refuse one here.
+[ ${#name} -le 63 ] || { echo "job name $name: ${#name} characters, Stackable takes at most 63: choose a shorter one with -n" >&2; exit 2; }
+[[ $name =~ ^[a-z]([-a-z0-9]*[a-z0-9])?$ ]] || { echo "job name $name: small letters, digits and dashes only, a letter first: choose another with -n" >&2; exit 2; }
 secret=spark-token-$name
 
 # ---------------------------------------------------------------- submit ----
@@ -144,9 +146,9 @@ echo "submitted $ns/$name as $user with role $role" >&2
 $wait || exit 0
 
 # ---------------------------------------------------------------- wait ----
-# Follow the driver's log (the driver pod is removed when it ends) without
-# Spark's INFO chatter; a Python traceback counts as a failure even when the
-# driver exits 0.
+# Follow the driver's log without Spark's INFO chatter (the operator keeps a
+# finished driver pod for a while: ten minutes, a day after a failure). A
+# Python traceback counts as a failure whatever the driver's exit code says.
 driver=""
 deadline=$((SECONDS + ${SPARK_WAIT_START:-600}))   # s until the driver pod exists (quota, images)
 until [ -n "$driver" ]; do

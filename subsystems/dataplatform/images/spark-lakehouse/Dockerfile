@@ -13,9 +13,9 @@
 # Central's .sha256, .sha1 and .sha512 agree). A new Spark, Stackable or
 # Iceberg version is a new image: change both lines, bump the tag, rebuild,
 # re-pin (and dataplatform_spark_version with Spark's).
-FROM oci.stackable.tech/sdp/spark-k8s:4.1.2-stackable26.7.0@sha256:56ec808578c179f51ae1237611a561ace13f21a524c31098dc888c74bd02940c
+FROM oci.stackable.tech/sdp/spark-k8s:4.1.3-stackable26.11.0@sha256:24c00bcfc777f7f85f5b5477988194864be802a20004fdc4e5d4ebd3ef15cb04
 
 # ADD writes a fetched file 0600 root: the jobs run as the image's user
-ADD --chmod=0644 --checksum=sha256:d6ea6c5d099288daeb7d5a92061bd3d7d8f296492632b42378e5f2f0e3066242 \
-    https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-4.1_2.13/1.11.0/iceberg-spark-runtime-4.1_2.13-1.11.0.jar \
+ADD --chmod=0644 --checksum=sha256:3123c3798af642dd537230923548e013ef41cc28b6626e5225808cf5670a0f82 \
+    https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-4.1_2.13/1.12.0/iceberg-spark-runtime-4.1_2.13-1.12.0.jar \
     /stackable/spark/jars/

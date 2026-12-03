@@ -19,8 +19,9 @@ nothing asks for the folder's own key, which the role may not read. The
 silver tables are Iceberg, written through the catalog gate with data
 changes only (MERGE, a whole overwrite): their schema is Meta Catalog's.
 
-A Python error would still end the job with exit 0: the last line,
-LAKEHOUSE_JOB_DONE, is what tells the DAG it went through.
+The last line, LAKEHOUSE_JOB_DONE, is what tells the DAG the job went
+through (the driver's exit code said nothing of a Python error before
+Stackable 26.11).
 """
 import argparse
 import json

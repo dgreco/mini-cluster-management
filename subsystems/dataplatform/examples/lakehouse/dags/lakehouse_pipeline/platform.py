@@ -153,14 +153,12 @@ def empty_folder(s3, folder: str, keep: set = frozenset()) -> int:
 
 
 # ---------------------------------------------------------------- Spark ----
-NAME = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
-
-
-# Stackable's limit on a SparkApplication's name (ClusterName in operator-rs
-# 0.113.3, which spark-k8s-operator 26.7.0 uses): a longer one is never
-# started, the operator only reports "failed to set the cluster name:
-# maximum length exceeded" in its events.
-JOB_NAME_MAX = 40
+# What Stackable takes for a SparkApplication's name (spark-k8s-operator
+# 26.11.0, validate.rs: a DNS label that begins with a letter, 63 characters;
+# 26.7.0 took 40). Another one is never started: the operator only says so
+# in its log and in the job's events.
+NAME = re.compile(r"^[a-z]([-a-z0-9]*[a-z0-9])?$")
+JOB_NAME_MAX = 63
 KEY_MIN = 4                 # random base-36 digits that keep a name new
 
 
@@ -168,7 +166,7 @@ def job_name(user: str, step: str, key: str) -> str:
     """<user>-<step>-<key>, or <user>-<key> (its tail) where the step does
     not fit: the admission policies of compute want the user in front, and
     Stackable takes at most JOB_NAME_MAX characters (the pipeline's user,
-    service-account-lakehouse-pipeline, leaves five)."""
+    service-account-lakehouse-pipeline, leaves 28)."""
     def clean(n):
         return re.sub(r"[^a-z0-9-]", "-", n.lower()).strip("-")
     user = clean(user)
@@ -228,9 +226,10 @@ def spark_application(name: str, user: str, token_secret: str, role_arn: str, jo
 
 class LogFollower(threading.Thread):
     """Follows the spark container's log of a driver pod while it runs and
-    keeps all of it: the driver pod is removed when the job ends, so a log
-    read afterwards finds nothing (measured: every Spark step of the first
-    run failed with the job's success line unread). A follow that breaks
+    keeps all of it: the operator removes the driver pod after the job ends
+    (ten minutes later since Stackable 26.11, at once before: a log read
+    afterwards found nothing, and every Spark step of the first run failed
+    with the job's success line unread). A follow that breaks
     (an API or kubelet hiccup) starts again from the beginning; the longest
     copy read wins. read(pod, namespace, container, follow) returns an
     object whose stream() yields bytes, as the kubernetes client's
@@ -272,8 +271,9 @@ DONE = "LAKEHOUSE_JOB_DONE"
 
 
 def judge(phase: str, log_text: str, container_reason: str = "") -> str:
-    """Succeeded, or why not: a Python error still ends a job with exit 0,
-    and a driver whose spark container died stays Running on its sidecar."""
+    """Succeeded, or why not: the job's own last line is the proof (before
+    Stackable 26.11 a Python error ended a job with exit 0), and a driver
+    whose spark container was killed stays Running on its sidecar."""
     if container_reason and container_reason != "Completed":
         return f"Failed (driver {container_reason})"
     if phase != "Succeeded":

@@ -7,4 +7,4 @@ kind: ConfigMap
 metadata:
   name: vector-aggregator-discovery
 data:
-  ADDRESS: vector-aggregator.observability.svc.cluster.local:6000
+  ADDRESS: http://vector-aggregator.observability.svc.cluster.local:6000

@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: oci://oci.stackable.tech/sdp-charts/listener-operator
     chart: listener-operator
-    targetRevision: 26.7.0
+    targetRevision: 26.11.0
     helm:
       # Only listener classes backed by ClusterIP/NodePort: k3s servicelb would
       # take any LoadBalancer Service. The platform uses cluster-internal only.

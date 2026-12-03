@@ -10,14 +10,16 @@ kind: Kustomization
 # Trino, that let any job's driver read Trino's S3 key, the catalog owner's
 # login and the other users' tokens, or clone a volume. Spark needs neither
 # (the job's secrets are mounted; nothing makes PVCs), so the patch keeps the
-# pods, services and configmaps the driver manages and drops the rest. The
-# operator names that ClusterRole itself, so it cannot be another one.
+# pods, services and configmaps the driver manages and drops the rest (also
+# the chart's network policies: Spark 4.2 makes one for its executors, the
+# platform's Spark 4.1 none; give it back with a move to 4.2). The operator
+# names that ClusterRole itself, so it cannot be another one.
 # spark-fence.yaml (manifests/compute/spark) holds the admission policies
 # around the same jobs.
 helmCharts:
   - name: spark-k8s-operator
     repo: oci://oci.stackable.tech/sdp-charts
-    version: 26.7.0
+    version: 26.11.0
     # the release name and namespace of the earlier helm source: same labels
     releaseName: stackable-spark-k8s-operator
     namespace: operators
