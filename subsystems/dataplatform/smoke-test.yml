@@ -177,6 +177,17 @@
           register: smoke_directory_ca
           changed_when: false
 
+        # Stackable Cockpit's account in Trino, where Cockpit is installed
+        # (manifests/compute/trino/trino-cockpit.yaml): checks G
+        - name: The password of Stackable Cockpit's account in Trino
+          ansible.builtin.command: >-
+            /usr/local/bin/k3s kubectl -n compute get secret trino-cockpit-users
+            -o 'jsonpath={.data.cockpit}'
+          register: smoke_cockpit
+          changed_when: false
+          failed_when: false
+          no_log: true
+
         # iam-sync (every 30 s) writes Trino's group file; Trino re-reads it
         # every 10 s.
         - name: Wait for iam-sync to pick the users up
@@ -204,6 +215,9 @@
             S3_REGION: "{{ dataplatform_s3_region }}"
             TRINO_URL: https://trino.{{ dataplatform_domain }}
             JUPYTER_URL: https://jupyter.{{ dataplatform_domain }}
+            COCKPIT_URL: https://cockpit.{{ dataplatform_domain }}
+            COCKPIT_TRINO_PASSWORD: "{{ (smoke_cockpit.stdout | b64decode) if smoke_cockpit.rc == 0 and smoke_cockpit.stdout | length > 0 else '' }}"
+            SMOKE_PROVISIONER: "{{ dataplatform_metacatalog_provisioner }}"
             METACATALOG_URL: https://metacatalog.{{ dataplatform_domain }}
             DP_TABLES: "{{ playbook_dir }}/files/dp-tables.sh"
             SMOKE_TABLES_FILE: "{{ playbook_dir }}/metacatalog/tables/smoke.yaml"

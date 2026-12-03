@@ -116,7 +116,7 @@ metadata:
   name: ingress
   namespace: tools
 spec:
-  # every pod but Airflow's database (airflow-db, below)
+  # every pod but the databases (airflow-db and cockpit-db, below)
   podSelector:
     matchExpressions: [{key: cnpg.io/cluster, operator: DoesNotExist}]
   policyTypes: [Ingress]
@@ -131,8 +131,8 @@ spec:
     - from:                                                                             # the Gateway's NGINX pods (in core) and its controller: the proxy
         - {namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: core}}}
         - {namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: nginx-gateway}}}
-    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}}]   # scrapes: the hub's metrics, Airflow's (statsd exporter)
-      ports: [{protocol: TCP, port: 8081}, {protocol: TCP, port: 9102}]
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}}]   # scrapes: the hub's metrics, Airflow's (statsd exporter), Cockpit's
+      ports: [{protocol: TCP, port: 8081}, {protocol: TCP, port: 9102}, {protocol: TCP, port: 3000}]
 ---
 # Airflow's database (gitops/manifests/tools/airflow): Airflow's own pods
 # (Stackable labels them app.kubernetes.io/name: airflow; a notebook server
@@ -151,6 +151,31 @@ spec:
     - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: airflow}}}]
       ports: [{protocol: TCP, port: 5432}]
     - from: [{podSelector: {matchLabels: {cnpg.io/cluster: airflow-db}}}]          # replication, the instance managers
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: operators}}}]       # CloudNativePG (its instances' status)
+    - from:                                                                             # the nodes themselves, through the overlay
+<% for n in range(groups['k3s'] | length) %>
+        - {ipBlock: {cidr: <%= pod %>.<%= n %>.0/32}}
+        - {ipBlock: {cidr: <%= pod %>.<%= n %>.1/32}}
+<% endfor %>
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}}]   # scrapes
+      ports: [{protocol: TCP, port: 9187}]
+---
+# Stackable Cockpit's database (gitops/manifests/tools/cockpit): Cockpit's
+# own pod (the chart labels it app.kubernetes.io/name: cockpit), its
+# instances among themselves, CloudNativePG's operator and the scrapes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cockpit-db
+  namespace: tools
+spec:
+  podSelector:
+    matchLabels: {cnpg.io/cluster: cockpit-db}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: cockpit}}}]
+      ports: [{protocol: TCP, port: 5432}]
+    - from: [{podSelector: {matchLabels: {cnpg.io/cluster: cockpit-db}}}]          # replication, the instance managers
     - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: operators}}}]       # CloudNativePG (its instances' status)
     - from:                                                                             # the nodes themselves, through the overlay
 <% for n in range(groups['k3s'] | length) %>

@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - trino-secrets.yaml
   - trino-authentication.yaml
+  - trino-cockpit.yaml
   - trino-group-provider.yaml
   - trino-opa.yaml
   - trino-catalog-lakehouse.yaml

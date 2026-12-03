@@ -86,6 +86,10 @@ spec:
       secret:
         name: keycloak-realm-secrets
         key: lakehouse-pipeline
+    COCKPIT_SECRET:
+      secret:
+        name: keycloak-realm-secrets
+        key: cockpit
   realm:
     realm: <%= dataplatform_keycloak_realm %>
     displayName: Data platform
@@ -492,6 +496,26 @@ spec:
           id.token.claim: 'false'
           access.token.claim: 'true'
           introspection.token.claim: 'true'
+    # Stackable Cockpit (manifests/tools/cockpit): everybody of the realm logs
+    # in to it; it names the person to Trino by preferred_username. No groups
+    # in its tokens: Trino has its own source for them.
+    - clientId: cockpit
+      name: Stackable Cockpit
+      enabled: true
+      protocol: openid-connect
+      publicClient: false
+      clientAuthenticatorType: client-secret
+      secret: ${COCKPIT_SECRET}
+      standardFlowEnabled: true
+      directAccessGrantsEnabled: false
+      serviceAccountsEnabled: false
+      redirectUris:
+      - https://cockpit.<%= dataplatform_domain %>/api/auth/callback/oidc
+      webOrigins:
+      - +
+      attributes:
+        pkce.code.challenge.method: S256
+        post.logout.redirect.uris: https://cockpit.<%= dataplatform_domain %>/*
     - clientId: data-cli
       name: Command-line tools (Trino CLI, S3 single sign-on)
       enabled: true

@@ -26,6 +26,7 @@ who := {
 	"admin": {"user": "adam", "groups": ["admins"]},
 	"carol": {"user": "carol", "groups": []},
 	"nobody": {"user": "nick", "groups": []},
+	"cockpit": {"user": "cockpit", "groups": []},
 }
 
 request(identity, operation, resource) := {
@@ -142,8 +143,27 @@ test_nobody_impersonates_or_changes_the_system if {
 		not allowed(identity, "ImpersonateUser", {"user": {"user": "ann"}})
 		not allowed(identity, "WriteSystemInformation", {})
 	}
+	not allowed("cockpit", "WriteSystemInformation", {})
 	not allowed("engineer", "ReadSystemInformation", {})
 	allowed("admin", "ReadSystemInformation", {})
+}
+
+# ---------------------------------------------------------------- the Cockpit ----
+test_the_cockpit_acts_for_people_only if {
+	every person in {"eve", "ann", "adam", "carol", "nick", "somebody-new"} {
+		allowed("cockpit", "ImpersonateUser", {"user": {"user": person}})
+	}
+	every other in {"service-account-metacatalog-provisioner", "service-account-lakehouse-pipeline", "graceful-shutdown-user", "cockpit"} {
+		not allowed("cockpit", "ImpersonateUser", {"user": {"user": other}})
+	}
+}
+
+test_the_cockpit_is_nobody_itself if {
+	allowed("cockpit", "ExecuteQuery", {})
+	not allowed("cockpit", "SelectFromColumns", table("retail_orders_bronze", "orders_raw"))
+	not allowed("cockpit", "SelectFromColumns", table("retail_analytics_gold", "daily_revenue"))
+	not allowed("cockpit", "CreateTable", table("retail_orders_bronze", "x"))
+	not allowed("cockpit", "ShowTables", schema("retail_orders_bronze"))
 }
 
 test_a_worker_may_be_told_to_finish_its_queries if {

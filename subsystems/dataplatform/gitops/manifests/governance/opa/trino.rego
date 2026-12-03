@@ -12,6 +12,8 @@
 #                                the table procedures (optimize, ...)
 #   the admin groups             read and write every table (as their STS role
 #                                does on the files); no DDL
+#   Stackable Cockpit's account  act for a person (ImpersonateUser), whose
+#                                rights then decide; nothing of its own
 #   everybody                    run queries, see the catalog and its
 #                                information_schema (filtered to what they
 #                                may read), read the system catalog, use the
@@ -184,6 +186,29 @@ allow if {
 allow if {
 	is_provisioner
 	catalog_of(resource) == dataplatform.catalog
+}
+
+# ---------------------------------------------------------------- the Cockpit ----
+# Stackable Cockpit cannot pass a Keycloak login on to Trino: it logs in with
+# an account of its own (a password: manifests/compute/trino/trino-cockpit.yaml)
+# and runs each query as the person logged in to it (X-Trino-User). That
+# account may act for people only: not for Meta Catalog's provisioner nor for
+# any other service account (so nothing is created or dropped through it),
+# not for Stackable's own user. As itself it is nobody: the general
+# statements. Whoever holds its password is every person in Trino.
+cockpit_user := "cockpit"
+
+is_person(name) if {
+	name != cockpit_user
+	name != dataplatform.provisioner
+	name != "graceful-shutdown-user"
+	not startswith(name, "service-account-")
+}
+
+allow if {
+	operation == "ImpersonateUser"
+	user == cockpit_user
+	is_person(resource.user.user)
 }
 
 # ---------------------------------------------------------------- Stackable ----

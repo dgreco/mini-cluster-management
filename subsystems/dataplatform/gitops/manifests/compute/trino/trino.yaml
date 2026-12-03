@@ -3,6 +3,8 @@
 #   authenticates over HTTPS); the Gateway re-encrypts (trino-httproute.yaml).
 # - Login with Keycloak (trino-authentication.yaml); groups from the file
 #   provider (trino-group-provider.yaml + ConfigMap trino-iam from iam-sync).
+#   One account more logs in with a password: Stackable Cockpit's, which
+#   acts for the person logged in to it (trino-cockpit.yaml).
 # - Statements are decided by the Open Policy Agent (authorization.opa: the
 #   Agent of governance, through the ConfigMap opa of trino-opa.yaml; the
 #   rules, manifests/governance/opa/trino.rego): schema and table DDL for
@@ -37,6 +39,8 @@ spec:
       - authenticationClass: keycloak
         oidc:
           clientCredentialsSecret: trino-oidc
+      # one password account, Stackable Cockpit's (trino-cockpit.yaml)
+      - authenticationClass: trino-cockpit
     authorization:
       opa:
         configMapName: opa

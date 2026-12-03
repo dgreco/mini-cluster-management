@@ -338,7 +338,7 @@ dataplatform_openbao_generated:
   governance/keycloak-admin: {username: temp-admin, password: null}      # master realm bootstrap admin
   governance/keycloak-clients: {argocd: null, grafana: null, openbao: null, trino: null, jupyterhub: null, iam-sync: null, smoke-test: null, ansible: null,
                                 s3browser: null, vmui: null, metacatalog: null, metacatalog-provisioner: null, directory: null,
-                                airflow: null, lakehouse-pipeline: null}
+                                airflow: null, lakehouse-pipeline: null, cockpit: null}
   governance/platform-admin: {username: admin, password: null}           # first user of the directory (in the admin group)
   governance/samba-ad: {admin-password: null, bind-password: null}       # the domain's Administrator; the account Keycloak reads the directory as
   governance/directory-proxy: {cookie-secret: null}           # oauth2-proxy's cookie key in front of LDAP Account Manager
@@ -350,6 +350,8 @@ dataplatform_openbao_generated:
   tools/jupyterhub: {cookie-secret: null, crypt-key: null}     # JupyterHub's cookie and auth-state keys (hashed to hex by its ExternalSecret)
   tools/airflow-db: {username: airflow, password: null}        # owner of Airflow's database
   tools/airflow-admin: {username: airflow-bootstrap, password: null}   # the user Stackable makes in Airflow's own table (no login: Keycloak only)
+  tools/cockpit-db: {username: cockpit, password: null}        # owner of Stackable Cockpit's database
+  tools/cockpit: {session-secret: null, trino-password: null}  # its cookie key; the password of its account in Trino (who holds it is every person there)
 # Copies kept equal to their source on every run: <path>: {<key>: <source path>#<key>}
 dataplatform_openbao_copies:
   argocd/argocd-oidc: {client-secret: "governance/keycloak-clients#argocd"}
@@ -359,5 +361,7 @@ dataplatform_openbao_copies:
   tools/s3browser-oidc: {client-secret: "governance/keycloak-clients#s3browser"}
   tools/airflow-oidc: {client-secret: "governance/keycloak-clients#airflow"}
   tools/lakehouse-pipeline: {client-secret: "governance/keycloak-clients#lakehouse-pipeline"}
+  tools/cockpit-oidc: {client-secret: "governance/keycloak-clients#cockpit"}
+  compute/trino-cockpit: {password: "tools/cockpit#trino-password"}     # Trino's copy of Cockpit's password (manifests/compute/trino/trino-cockpit.yaml)
   observability/vmui-oidc: {client-secret: "governance/keycloak-clients#vmui"}
   governance/iam-sync: {client-secret: "governance/keycloak-clients#iam-sync"}

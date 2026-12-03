@@ -272,6 +272,29 @@ def trino(user: str, sql: str, role: str = "") -> tuple:
         return False, f"HTTP {e.code}"
 
 
+def trino_as_cockpit(password: str, sql: str, as_user: str = "") -> tuple:
+    """(ok, rows or error message) of a statement sent as Stackable Cockpit
+    sends it: its own account and password, and the person it acts for"""
+    login = base64.b64encode(f"cockpit:{password}".encode()).decode()
+    hdr = {"Authorization": f"Basic {login}", "X-Trino-Source": "smoke-test", "X-Trino-User": as_user or "cockpit"}
+    try:
+        req = urllib.request.Request(f"{TRINO}/v1/statement", sql.encode(), hdr, method="POST")
+        with urllib.request.urlopen(req, timeout=60) as r:
+            res = json.load(r)
+        rows = []
+        while True:
+            rows += res.get("data", [])
+            if "error" in res:
+                return False, res["error"].get("message", "")[:400]
+            if "nextUri" not in res:
+                return True, rows
+            time.sleep(0.3)
+            with urllib.request.urlopen(urllib.request.Request(res["nextUri"], headers=hdr), timeout=60) as r:
+                res = json.load(r)
+    except urllib.error.HTTPError as e:
+        return False, f"HTTP {e.code}"
+
+
 def spark(user: str, group: str, code: str) -> tuple:
     """(ok, driver output) of a PySpark job run as user with the group's role"""
     with tempfile.TemporaryDirectory() as d:
@@ -1076,6 +1099,45 @@ spark.stop()
         except (urllib.error.URLError, OSError) as e:
             proxy, lam = 0, str(e)[:200]
         check(f"F9 {eng} ({ENGINEER}) is refused there after its Keycloak login", proxy == 403, f"proxy {proxy}; {lam}")
+
+    # ---------------------------------------------------------------- G ----
+    # Stackable Cockpit (where it is installed): its account in Trino acts
+    # for people, with their rights, and for nobody else; its page is there
+    # and keeps its metrics in
+    secret = os.environ.get("COCKPIT_TRINO_PASSWORD")
+    if secret:
+        ok, out = trino_as_cockpit(secret, "SELECT current_user", eng)
+        check(f"G1 Cockpit's account in Trino runs a query as {eng}", ok and out == [[eng]], str(out))
+        own = trino(eng, f"SELECT sum(x) FROM {ENG_T}")
+        ok, out = trino_as_cockpit(secret, f"SELECT sum(x) FROM {ENG_T}", eng)
+        check(f"G2 as {eng} it reads what {eng} reads in {ENG_T}", ok and own == (True, out), f"{out}; {eng}: {own}")
+        ok, out = trino_as_cockpit(secret, f"SELECT sum(id) FROM {SPARK_T}", ana)
+        check(f"G3 as {ana} it is refused {SPARK_T}, as {ana} is", not ok and denied_or_unread(out), str(out))
+        provisioner = os.environ.get("SMOKE_PROVISIONER", "service-account-metacatalog-provisioner")
+        ok, out = trino_as_cockpit(secret, "SELECT 1", provisioner)
+        check("G4 it may not act for Meta Catalog's provisioner", not ok and "cannot impersonate" in str(out), str(out))
+        ok, out = trino_as_cockpit(secret, f"SELECT sum(x) FROM {ENG_T}")
+        check("G5 as itself it reads no table", not ok and denied(out), str(out))
+        ok, out = trino_as_cockpit(secret + "x", "SELECT 1", eng)
+        check("G6 Trino refuses its account a wrong password", not ok and out == "HTTP 401", str(out))
+        cockpit = os.environ.get("COCKPIT_URL", "")
+
+        class Stay(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+
+        try:
+            with urllib.request.urlopen(f"{cockpit}/healthz", timeout=30) as r:
+                check("G7 Stackable Cockpit answers behind the Gateway", r.status == 200, str(r.status))
+        except (urllib.error.URLError, OSError) as e:
+            check("G7 Stackable Cockpit answers behind the Gateway", False, str(e)[:200])
+        try:
+            with urllib.request.build_opener(Stay).open(f"{cockpit}/metrics", timeout=30) as r:
+                check("G8 its metrics, which have no login, do not leave the cluster", False, f"{r.status}: served")
+        except urllib.error.HTTPError as e:
+            check("G8 its metrics, which have no login, do not leave the cluster", e.code == 302, str(e.code))
+        except (urllib.error.URLError, OSError) as e:
+            check("G8 its metrics, which have no login, do not leave the cluster", False, str(e)[:200])
 
 
 if __name__ == "__main__":

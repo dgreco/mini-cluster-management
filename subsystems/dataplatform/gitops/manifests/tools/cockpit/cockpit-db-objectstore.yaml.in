@@ -1,0 +1,16 @@
+# Where the Barman Cloud plugin keeps cockpit-db's base backups and WAL
+# (the key is tools/backup-s3, the copy Airflow's database already uses).
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: cockpit-db
+spec:
+  configuration:
+    destinationPath: s3://<%= site_backup_bucket %>/cnpg/cockpit-db
+    endpointURL: https://<%= site_s3_host %>
+    s3Credentials:
+      accessKeyId: {name: backup-s3, key: access-key}
+      secretAccessKey: {name: backup-s3, key: secret-key}
+    wal: {compression: gzip}
+    data: {compression: gzip}
+  retentionPolicy: 14d

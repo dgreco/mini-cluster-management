@@ -1,0 +1,50 @@
+# Trino's second login, for one account: cockpit, the account Stackable
+# Cockpit (manifests/tools/cockpit) logs in with. Cockpit cannot pass a
+# Keycloak login on; it authenticates with this user name and password and
+# names the person it acts for (X-Trino-User).
+#
+# What the account may do is the Open Policy Agent's to say
+# (manifests/governance/opa/trino.rego): act for people, never for Meta
+# Catalog's provisioner or another service account, and nothing as itself.
+# So nothing is created or dropped through it; the rows a person may read
+# and write, it may too. Whoever holds the password is every person in
+# Trino, administrators included (the user's decision, 2026-12-03, over
+# keeping the administrators out of Cockpit).
+#
+# The password (32 characters, OpenBao tools/cockpit#trino-password, copied
+# to compute/trino-cockpit by make dataplatform-openbao) is tried by anybody
+# who reaches Trino, also through the Gateway: Trino cannot tie a login
+# method to where a request comes from. The web UI stays on Keycloak (the
+# operator sets web-ui.authentication.type=oauth2).
+#
+# No person of the directory may be named cockpit: Trino could not tell
+# their Keycloak login from this account.
+apiVersion: authentication.stackable.tech/v1alpha1
+kind: AuthenticationClass
+metadata:
+  name: trino-cockpit
+spec:
+  provider:
+    static:
+      userCredentialsSecret:
+        name: trino-cockpit-users
+---
+# the accounts of that login: one key per user name, its value the password
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: trino-cockpit-users
+  namespace: compute
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: openbao
+    kind: SecretStore
+  target:
+    name: trino-cockpit-users
+    template:
+      engineVersion: v2
+      data:
+        cockpit: "{{ .password }}"
+  data:
+    - {secretKey: password, remoteRef: {key: dataplatform/compute/trino-cockpit, property: password}}

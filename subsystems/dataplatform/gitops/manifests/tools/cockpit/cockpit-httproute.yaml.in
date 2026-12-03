@@ -1,0 +1,43 @@
+# https://cockpit.<%= dataplatform_domain %>: Stackable Cockpit behind the platform's Gateway (TLS
+# ends there; Cockpit itself serves plain HTTP and must be at the root path).
+# Its /metrics has no login, so it does not go out: the collector scrapes the
+# pod inside the cluster.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: cockpit
+spec:
+  parentRefs:
+    - name: main-gateway
+      namespace: core
+      sectionName: cockpit-https
+  hostnames:
+    - cockpit.<%= dataplatform_domain %>
+  rules:
+    - matches:
+        - path: {type: Exact, value: /metrics}
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path: {type: ReplaceFullPath, replaceFullPath: /}
+            statusCode: 302
+    - backendRefs:
+        - name: cockpit
+          port: 3000
+---
+# Cockpit's pages preload their scripts with a Link response header that
+# passes NGINX's default 4k header buffer on some pages (502 Bad Gateway:
+# Stackable's installation notes): 16k for this route.
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ProxySettingsPolicy
+metadata:
+  name: cockpit
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: cockpit
+  buffering:
+    bufferSize: 16k
+    buffers: {number: 8, size: 16k}
+    busyBuffersSize: 32k

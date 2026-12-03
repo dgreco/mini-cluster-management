@@ -137,6 +137,20 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: tools
+    - name: cockpit-https
+      hostname: cockpit.data.example.org
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: gateway-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: tools
     - name: vmui-https
       hostname: vmui.data.example.org
       port: 443

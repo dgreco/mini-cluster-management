@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tools
+# What Stackable Cockpit needs beside its chart (apps/tools-cockpit.yaml,
+# helm-values/cockpit-values.yaml): its secrets, its database, its route.
+resources:
+  - cockpit-secrets.yaml
+  - cockpit-db.yaml
+  - cockpit-db-objectstore.yaml
+  - cockpit-db-backup.yaml
+  - cockpit-httproute.yaml

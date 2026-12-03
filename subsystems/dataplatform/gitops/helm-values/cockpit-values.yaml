@@ -1,0 +1,90 @@
+# Stackable Cockpit (chart cockpit, apps/tools-cockpit.yaml): Stackable's web
+# UI for the platform, experimental in 26.11 (its features, settings and
+# chart may change between releases). Here: a SQL editor on Trino for every
+# user of the realm, and a dashboard of links to the platform's own UIs.
+#
+# - Login: Keycloak (client cockpit, confidential, PKCE). Everybody of the
+#   realm gets in; what they see in Trino is what Trino gives them.
+# - Trino: Cockpit cannot pass a Keycloak login on. It logs in to Trino with
+#   an account of its own, cockpit, and a password (Trino's second login:
+#   manifests/compute/trino/trino-cockpit.yaml), and runs each query as the
+#   person logged in (X-Trino-User = the token's preferred_username). The
+#   Open Policy Agent lets that account act for people only (trino.rego);
+#   the person's grants and STS role then decide as in Trino's own UI.
+#   Straight to the coordinator, inside the cluster: its certificate is the
+#   secret operator's (SecretClass tls), whose CA Cockpit trusts.
+# - The storage browser stays off (the chart's default): it asks each user
+#   for permanent S3 keys, and nobody has one here (every access to data goes
+#   through an STS role; the S3 browser of the platform is tools/s3browser).
+# - One replica: Cockpit keeps running queries in memory.
+origin: https://cockpit.data.example.org
+proxy:
+  protocolHeader: x-forwarded-proto
+  hostHeader: x-forwarded-host
+
+auth:
+  baseUrl: https://cockpit.data.example.org
+  oidc:
+    discoveryUrl: https://keycloak.data.example.org/realms/data-platform/.well-known/openid-configuration
+    clientId: cockpit
+    clientSecret:
+      secretKeyRef: {name: cockpit, key: oidc-client-secret}
+# named here: under Argo CD the chart could not keep a key it generates itself
+sessionSecret:
+  secretKeyRef: {name: cockpit, key: session-secret}
+
+database:
+  host: cockpit-db-rw
+  name: cockpit
+  user: cockpit
+  password:
+    secretKeyRef: {name: cockpit-db-owner, key: password}
+  # verify-full (the default): cockpit-db's own CA, below
+
+trino:
+  url: https://trino-coordinator-default-headless.compute.svc.cluster.local:8443
+  publicUrl: https://trino.data.example.org
+  userImpersonation:
+    enabled: true
+    userClaim: preferred_username
+  auth:
+    type: basic
+    username: cockpit
+    password:
+      secretKeyRef: {name: cockpit, key: trino-auth-password}
+
+# Trusted for every outgoing connection: the secret operator's CA (Trino)
+# and CloudNativePG's CA of cockpit-db (its public half only is mounted).
+tls:
+  secretClasses: [tls]
+  caCerts: [/stackable/database-ca/ca.crt]
+extraVolumes:
+  - name: database-ca
+    secret:
+      secretName: cockpit-db-ca
+      items: [{key: ca.crt, path: ca.crt}]
+extraVolumeMounts:
+  - name: database-ca
+    mountPath: /stackable/database-ca
+    readOnly: true
+
+# The dashboard's links, for everybody (each UI has its own login and says
+# who may enter).
+bookmarks:
+  global:
+    - {productId: trino, name: Trino, url: "https://trino.data.example.org", pinned: true}
+    - {productId: airflow, name: Airflow, url: "https://airflow.data.example.org", pinned: true}
+    - {productId: custom, name: JupyterHub, url: "https://jupyter.data.example.org", pinned: true}
+    - {productId: custom, name: Meta Catalog, url: "https://metacatalog.data.example.org/ui"}
+    - {productId: custom, name: Grafana, url: "https://grafana.data.example.org"}
+    - {productId: custom, name: S3 browser, url: "https://s3browser.data.example.org"}
+
+# metrics without a login on the pod's port: scraped inside the cluster only
+# (the route keeps /metrics in)
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "3000"
+
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+  limits: {cpu: 500m, memory: 512Mi}

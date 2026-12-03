@@ -1,0 +1,32 @@
+# Stackable Cockpit's database (CloudNativePG): its sessions, its users'
+# settings and bookmarks. It makes and migrates its own tables at start.
+# Backed up like the other clusters (cockpit-db-objectstore.yaml,
+# cockpit-db-backup.yaml); only Cockpit's pod reaches it
+# (manifests/namespaces/network-policies.yaml).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cockpit-db
+spec:
+  instances: 2
+  storage:
+    storageClass: <%= dataplatform_storage_class %>
+    size: 1Gi
+  bootstrap:
+    initdb:
+      database: cockpit
+      owner: cockpit
+      secret:
+        name: cockpit-db-owner
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: cockpit-db
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 384Mi}
+  inheritedMetadata:
+    annotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "9187"
